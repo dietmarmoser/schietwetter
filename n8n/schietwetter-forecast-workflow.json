@@ -1,5 +1,5 @@
 {
-  "name": "Schietwetter - 5-Tage Forecast",
+  "name": "Schietwetter - 5-Tage Forecast MINIMAL",
   "nodes": [
     {
       "parameters": {
@@ -12,12 +12,14 @@
           ]
         }
       },
-      "id": "forecast-schedule-trigger",
+      "id": "09495a78-09b7-475f-ba7f-5df543bddada",
       "name": "Forecast Trigger (alle 3h)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [200, 300],
-      "notes": "Läuft alle 3 Stunden parallel zum bestehenden stündlichen Wetter-Workflow. Die Forecast-API liefert ohnehin 3-Stunden-Schritte, daher reicht dieses Intervall."
+      "position": [
+        3280,
+        432
+      ]
     },
     {
       "parameters": {
@@ -25,110 +27,353 @@
         "tableId": "locations",
         "returnAll": true
       },
-      "id": "forecast-get-locations",
+      "id": "9e3f2d4b-c345-402a-9e91-286749577f18",
       "name": "Orte aus Supabase laden",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [420, 300],
+      "position": [
+        3920,
+        432
+      ],
       "credentials": {
         "supabaseApi": {
-          "id": "SUPABASE_CREDENTIAL_ID",
-          "name": "Supabase Schietwetter"
+          "id": "nw8XbQIOPfNgnWT3",
+          "name": "Supabase account"
         }
       }
     },
     {
       "parameters": {
-        "options": {}
-      },
-      "id": "forecast-loop-locations",
-      "name": "Loop über Orte",
-      "type": "n8n-nodes-base.splitInBatches",
-      "typeVersion": 3,
-      "position": [640, 300]
-    },
-    {
-      "parameters": {
-        "method": "GET",
         "url": "=https://api.openweathermap.org/data/2.5/forecast?lat={{ $json.latitude }}&lon={{ $json.longitude }}&appid=0061d7de24514938ac615d4c6986086f&units=metric&lang=de",
         "options": {}
       },
-      "id": "forecast-http-request",
+      "id": "d34b4ead-7b3a-462f-9f68-77fbb28ac2e4",
       "name": "OpenWeatherMap Forecast API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [860, 300],
-      "notes": "Ruft die 5-Tage-Vorhersage in 3-Stunden-Schritten ab. Liefert 40 Einträge pro Ort."
+      "position": [
+        4368,
+        432
+      ],
+      "notes": "Ruft die 5-Tage-Vorhersage ab (40 Einträge à 3h)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "inject-location-id",
+              "name": "location_id",
+              "value": "={{ $('Loop über Orte').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-list-array",
+              "name": "list",
+              "value": "={{ $json.list }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de0cd46a-6529-4683-b846-e1861309a5f4",
+      "name": "Location ID hinzufügen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4576,
+        432
+      ],
+      "notes": "SCHLÜSSEL-NODE: Holt location_id aus dem Loop-Kontext und packt sie zusammen mit dem list-Array in ein neues Objekt. So bleibt location_id nach dem Split Out erhalten."
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "list",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "8516a385-9b9f-45ef-89a0-3829d0090867",
+      "name": "Forecast-Einträge aufteilen",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        4800,
+        432
+      ],
+      "notes": "Teilt die 40 Forecast-Einträge auf. 'allOtherFields' = location_id bleibt in jedem Item!"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "map-location-id",
+              "name": "location_id",
+              "value": "={{ $json.location_id }}",
+              "type": "string"
+            },
+            {
+              "id": "map-forecast-time",
+              "name": "forecast_time",
+              "value": "={{ $json.list.dt_txt }}",
+              "type": "string"
+            },
+            {
+              "id": "map-temperature",
+              "name": "temperature",
+              "value": "={{ $json.list.main.temp }}",
+              "type": "number"
+            },
+            {
+              "id": "map-feels-like",
+              "name": "feels_like",
+              "value": "={{ $json.list.main.feels_like }}",
+              "type": "number"
+            },
+            {
+              "id": "map-temp-min",
+              "name": "temp_min",
+              "value": "={{ $json.list.main.temp_min }}",
+              "type": "number"
+            },
+            {
+              "id": "map-temp-max",
+              "name": "temp_max",
+              "value": "={{ $json.list.main.temp_max }}",
+              "type": "number"
+            },
+            {
+              "id": "map-humidity",
+              "name": "humidity",
+              "value": "={{ $json.list.main.humidity }}",
+              "type": "number"
+            },
+            {
+              "id": "map-pressure",
+              "name": "pressure",
+              "value": "={{ $json.list.main.pressure }}",
+              "type": "number"
+            },
+            {
+              "id": "map-wind-speed",
+              "name": "wind_speed",
+              "value": "={{ $json.list.wind.speed }}",
+              "type": "number"
+            },
+            {
+              "id": "map-wind-deg",
+              "name": "wind_deg",
+              "value": "={{ $json.list.wind.deg }}",
+              "type": "number"
+            },
+            {
+              "id": "map-weather-main",
+              "name": "weather_main",
+              "value": "={{ $json.list.weather[0].main }}",
+              "type": "string"
+            },
+            {
+              "id": "map-weather-description",
+              "name": "weather_description",
+              "value": "={{ $json.list.weather[0].description }}",
+              "type": "string"
+            },
+            {
+              "id": "map-weather-icon",
+              "name": "weather_icon",
+              "value": "={{ $json.list.weather[0].icon }}",
+              "type": "string"
+            },
+            {
+              "id": "map-clouds",
+              "name": "clouds",
+              "value": "={{ $json.list.clouds.all }}",
+              "type": "number"
+            },
+            {
+              "id": "map-pop",
+              "name": "pop",
+              "value": "={{ $json.list.pop }}",
+              "type": "number"
+            },
+            {
+              "id": "map-rain-3h",
+              "name": "rain_3h",
+              "value": "={{ $json.rain ? $json.rain['3h'] : null }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f3932fa8-11c0-4e37-8884-4ccfbf81a89d",
+      "name": "Forecast-Daten transformieren",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5024,
+        432
+      ],
+      "notes": "Mappt alle 16 Felder auf das weather_forecast Schema. location_id kommt aus $json.location_id (wurde im vorherigen SET-Node eingefügt)."
+    },
+    {
+      "parameters": {
+        "tableId": "weather_forecast",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "location_id",
+              "fieldValue": "={{ $json.location_id }}"
+            },
+            {
+              "fieldId": "forecast_time",
+              "fieldValue": "={{ $json.forecast_time }}"
+            },
+            {
+              "fieldId": "temperature",
+              "fieldValue": "={{ $json.temperature }}"
+            },
+            {
+              "fieldId": "feels_like",
+              "fieldValue": "={{ $json.feels_like }}"
+            },
+            {
+              "fieldId": "temp_min",
+              "fieldValue": "={{ $json.temp_min }}"
+            },
+            {
+              "fieldId": "temp_max",
+              "fieldValue": "={{ $json.temp_max }}"
+            },
+            {
+              "fieldId": "humidity",
+              "fieldValue": "={{ $json.humidity }}"
+            },
+            {
+              "fieldId": "pressure",
+              "fieldValue": "={{ $json.pressure }}"
+            },
+            {
+              "fieldId": "wind_speed",
+              "fieldValue": "={{ $json.wind_speed }}"
+            },
+            {
+              "fieldId": "wind_deg",
+              "fieldValue": "={{ $json.wind_deg }}"
+            },
+            {
+              "fieldId": "weather_main",
+              "fieldValue": "={{ $json.weather_main }}"
+            },
+            {
+              "fieldId": "weather_description",
+              "fieldValue": "={{ $json.weather_description }}"
+            },
+            {
+              "fieldId": "weather_icon",
+              "fieldValue": "={{ $json.weather_icon }}"
+            },
+            {
+              "fieldId": "clouds",
+              "fieldValue": "={{ $json.clouds }}"
+            },
+            {
+              "fieldId": "pop",
+              "fieldValue": "={{ $json.pop }}"
+            },
+            {
+              "fieldId": "rain_3h",
+              "fieldValue": "={{ $json.rain_3h }}"
+            }
+          ]
+        }
+      },
+      "id": "0070e435-e3a4-41b4-9140-e8dc4d7fd336",
+      "name": "Forecast in Supabase speichern",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5248,
+        432
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "nw8XbQIOPfNgnWT3",
+          "name": "Supabase account"
+        }
+      }
     },
     {
       "parameters": {
         "operation": "delete",
         "tableId": "weather_forecast",
-        "filterType": "string",
-        "filterString": "=location_id=eq.{{ $('Loop über Orte').item.json.id }}"
-      },
-      "id": "forecast-delete-old",
-      "name": "Alte Forecasts löschen",
-      "type": "n8n-nodes-base.supabase",
-      "typeVersion": 1,
-      "position": [1080, 300],
-      "credentials": {
-        "supabaseApi": {
-          "id": "SUPABASE_CREDENTIAL_ID",
-          "name": "Supabase Schietwetter"
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at",
+              "condition": "gt",
+              "keyValue": "2000-01-01"
+            }
+          ]
         }
       },
-      "notes": "Löscht alle bestehenden Forecast-Einträge für diesen Ort, bevor neue eingefügt werden. So bleiben die Daten immer aktuell."
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3488,
+        432
+      ],
+      "id": "0ce97969-028d-4d6a-91bc-5efc0f3aa101",
+      "name": "Delete a row",
+      "alwaysOutputData": true,
+      "executeOnce": false,
+      "credentials": {
+        "supabaseApi": {
+          "id": "nw8XbQIOPfNgnWT3",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "fieldToSplitOut": "list",
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "03ce35ab-8de2-4edf-b63f-4169c353bf44",
+      "name": "Loop über Orte",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4144,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
         "options": {}
       },
-      "id": "forecast-split-entries",
-      "name": "Forecast-Einträge aufteilen",
-      "type": "n8n-nodes-base.splitOut",
+      "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
-      "position": [1300, 300],
-      "notes": "Teilt die 40 Forecast-Einträge aus dem 'list'-Array in einzelne Items auf."
-    },
-    {
-      "parameters": {
-        "mode": "jmespath",
-        "jsonOutput": "={\n  \"location_id\": \"{{ $('Loop über Orte').item.json.id }}\",\n  \"forecast_time\": \"{{ $json.dt_txt }}\",\n  \"temperature\": {{ $json.main.temp }},\n  \"feels_like\": {{ $json.main.feels_like }},\n  \"temp_min\": {{ $json.main.temp_min }},\n  \"temp_max\": {{ $json.main.temp_max }},\n  \"humidity\": {{ $json.main.humidity }},\n  \"pressure\": {{ $json.main.pressure }},\n  \"wind_speed\": {{ $json.wind.speed }},\n  \"wind_deg\": {{ $json.wind.deg }},\n  \"weather_main\": \"{{ $json.weather[0].main }}\",\n  \"weather_description\": \"{{ $json.weather[0].description }}\",\n  \"weather_icon\": \"{{ $json.weather[0].icon }}\",\n  \"clouds\": {{ $json.clouds.all }},\n  \"pop\": {{ $json.pop }},\n  \"rain_3h\": {{ $json.rain ? $json.rain['3h'] : 'null' }}\n}"
-      },
-      "id": "forecast-transform",
-      "name": "Forecast-Daten transformieren",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [1520, 300],
-      "notes": "Transformiert jeden Forecast-Eintrag in das weather_forecast Tabellen-Schema."
-    },
-    {
-      "parameters": {
-        "operation": "create",
-        "tableId": "weather_forecast",
-        "fieldsToSend": "autoMapInputData"
-      },
-      "id": "forecast-supabase-insert",
-      "name": "Forecast in Supabase speichern",
-      "type": "n8n-nodes-base.supabase",
-      "typeVersion": 1,
-      "position": [1740, 300],
-      "credentials": {
-        "supabaseApi": {
-          "id": "SUPABASE_CREDENTIAL_ID",
-          "name": "Supabase Schietwetter"
-        }
-      }
+      "position": [
+        3696,
+        432
+      ],
+      "id": "b127bf14-f2fc-4e41-b9ad-400debafab50",
+      "name": "Aggregate"
     }
   ],
+  "pinData": {},
   "connections": {
     "Forecast Trigger (alle 3h)": {
       "main": [
         [
           {
-            "node": "Orte aus Supabase laden",
+            "node": "Delete a row",
             "type": "main",
             "index": 0
           }
@@ -146,30 +391,18 @@
         ]
       ]
     },
-    "Loop über Orte": {
-      "main": [
-        null,
-        [
-          {
-            "node": "OpenWeatherMap Forecast API",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "OpenWeatherMap Forecast API": {
       "main": [
         [
           {
-            "node": "Alte Forecasts löschen",
+            "node": "Location ID hinzufügen",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Alte Forecasts löschen": {
+    "Location ID hinzufügen": {
       "main": [
         [
           {
@@ -212,21 +445,71 @@
           }
         ]
       ]
+    },
+    "Delete a row": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop über Orte": {
+      "main": [
+        [],
+        [
+          {
+            "node": "OpenWeatherMap Forecast API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Orte aus Supabase laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
+  "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
+  "versionId": "441ca68e-6116-4963-8dcc-1e1d05888c25",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "db77a89731e0015737db3a3dc537f5abff5a4580b986bffa4f3d1001f3d89a74"
+  },
+  "id": "6D72Ao9IhCcz5IfX",
   "tags": [
     {
-      "name": "Wetter",
-      "id": "weather-tag"
+      "updatedAt": "2026-05-14T08:24:14.970Z",
+      "createdAt": "2026-05-14T08:24:14.970Z",
+      "id": "DSanJ742yPTUCtS2",
+      "name": "Minimal"
     },
     {
-      "name": "Forecast",
-      "id": "forecast-tag"
+      "updatedAt": "2026-05-13T13:01:51.307Z",
+      "createdAt": "2026-05-13T13:01:51.307Z",
+      "id": "HGTnAfiIQAIkUcKl",
+      "name": "Wetter"
+    },
+    {
+      "updatedAt": "2026-05-13T15:31:10.410Z",
+      "createdAt": "2026-05-13T15:31:10.410Z",
+      "id": "r3HW2Lin8taYNAMW",
+      "name": "Forecast"
     }
-  ],
-  "pinData": {},
-  "_comment": "Dieser Workflow läuft PARALLEL zum bestehenden 'Schietwetter - Stündliche Wetterdaten' Workflow. Er aktualisiert die 5-Tage-Vorhersage alle 3 Stunden. Workflow-Ablauf: 1) Alle Orte aus Supabase laden, 2) Pro Ort: Forecast API abrufen, alte Forecasts löschen, 40 neue Einträge in weather_forecast speichern."
+  ]
 }

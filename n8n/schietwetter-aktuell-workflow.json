@@ -1,0 +1,313 @@
+{
+  "name": "Schietwetter - Aktuelle Wetterdaten (stündlich)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "235d7e03-0501-47f8-a68d-029f2eb64789",
+      "name": "Stündlicher Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "locations",
+        "returnAll": true
+      },
+      "id": "b1e9ec32-1b66-4675-a472-6a46a2015804",
+      "name": "Orte aus Supabase laden",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "nw8XbQIOPfNgnWT3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "bb5d898b-1280-4774-beac-2e4c3998666b",
+      "name": "Loop über Orte",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.openweathermap.org/data/2.5/weather?lat={{ $json.latitude }}&lon={{ $json.longitude }}&appid=0061d7de24514938ac615d4c6986086f&units=metric&lang=de",
+        "options": {}
+      },
+      "id": "631f413e-e46c-41ea-9c01-ce3240a7cbb1",
+      "name": "OpenWeatherMap Aktuell API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aktuell-field-location-id",
+              "name": "location_id",
+              "value": "={{ $('Loop über Orte').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "aktuell-field-temperature",
+              "name": "temperature",
+              "value": "={{ $json.main.temp }}",
+              "type": "number"
+            },
+            {
+              "id": "aktuell-field-feels-like",
+              "name": "feels_like",
+              "value": "={{ $json.main.feels_like }}",
+              "type": "number"
+            },
+            {
+              "id": "aktuell-field-humidity",
+              "name": "humidity",
+              "value": "={{ $json.main.humidity }}",
+              "type": "number"
+            },
+            {
+              "id": "aktuell-field-pressure",
+              "name": "pressure",
+              "value": "={{ $json.main.pressure }}",
+              "type": "number"
+            },
+            {
+              "id": "aktuell-field-wind-speed",
+              "name": "wind_speed",
+              "value": "={{ $json.wind.speed }}",
+              "type": "number"
+            },
+            {
+              "id": "aktuell-field-wind-deg",
+              "name": "wind_deg",
+              "value": "={{ $json.wind.deg }}",
+              "type": "number"
+            },
+            {
+              "id": "aktuell-field-weather-main",
+              "name": "weather_main",
+              "value": "={{ $json.weather[0].main }}",
+              "type": "string"
+            },
+            {
+              "id": "aktuell-field-weather-description",
+              "name": "weather_description",
+              "value": "={{ $json.weather[0].description }}",
+              "type": "string"
+            },
+            {
+              "id": "aktuell-field-weather-icon",
+              "name": "weather_icon",
+              "value": "={{ $json.weather[0].icon }}",
+              "type": "string"
+            },
+            {
+              "id": "aktuell-field-recorded-at",
+              "name": "recorded_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7aa713fc-8934-46f3-8125-e8474fe437c7",
+      "name": "Wetterdaten transformieren",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        0
+      ],
+      "notes": "Manual Mapping – KEIN JMESPath! Alle Felder werden explizit gemappt."
+    },
+    {
+      "parameters": {
+        "tableId": "weather_data",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "location_id",
+              "fieldValue": "={{ $json.location_id }}"
+            },
+            {
+              "fieldId": "temperature",
+              "fieldValue": "={{ $json.temperature }}"
+            },
+            {
+              "fieldId": "feels_like",
+              "fieldValue": "={{ $json.feels_like }}"
+            },
+            {
+              "fieldId": "humidity",
+              "fieldValue": "={{ $json.humidity }}"
+            },
+            {
+              "fieldId": "pressure",
+              "fieldValue": "={{ $json.pressure }}"
+            },
+            {
+              "fieldId": "wind_speed",
+              "fieldValue": "={{ $json.wind_speed }}"
+            },
+            {
+              "fieldId": "wind_deg",
+              "fieldValue": "={{ $json.wind_deg }}"
+            },
+            {
+              "fieldId": "weather_main",
+              "fieldValue": "={{ $json.weather_main }}"
+            },
+            {
+              "fieldId": "weather_description",
+              "fieldValue": "={{ $json.weather_description }}"
+            },
+            {
+              "fieldId": "weather_icon",
+              "fieldValue": "={{ $json.weather_icon }}"
+            },
+            {
+              "fieldId": "recorded_at",
+              "fieldValue": "={{ $json.recorded_at }}"
+            }
+          ]
+        }
+      },
+      "id": "7f6ab5fd-180b-444c-b99b-99b52c7ef793",
+      "name": "In Supabase speichern",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "nw8XbQIOPfNgnWT3",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Stündlicher Trigger": {
+      "main": [
+        [
+          {
+            "node": "Orte aus Supabase laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orte aus Supabase laden": {
+      "main": [
+        [
+          {
+            "node": "Loop über Orte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop über Orte": {
+      "main": [
+        [],
+        [
+          {
+            "node": "OpenWeatherMap Aktuell API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenWeatherMap Aktuell API": {
+      "main": [
+        [
+          {
+            "node": "Wetterdaten transformieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wetterdaten transformieren": {
+      "main": [
+        [
+          {
+            "node": "In Supabase speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In Supabase speichern": {
+      "main": [
+        [
+          {
+            "node": "Loop über Orte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0d5de105-ad60-47b5-85a1-933ff811c387",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "db77a89731e0015737db3a3dc537f5abff5a4580b986bffa4f3d1001f3d89a74"
+  },
+  "id": "xLUExU9qneWcjW3H",
+  "tags": [
+    {
+      "updatedAt": "2026-05-13T13:01:51.307Z",
+      "createdAt": "2026-05-13T13:01:51.307Z",
+      "id": "HGTnAfiIQAIkUcKl",
+      "name": "Wetter"
+    }
+  ]
+}
