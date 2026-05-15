@@ -1,0 +1,232 @@
+{
+  "name": "Schietwetter - 5-Tage Forecast",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "forecast-schedule-trigger",
+      "name": "Forecast Trigger (alle 3h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300],
+      "notes": "Läuft alle 3 Stunden parallel zum bestehenden stündlichen Wetter-Workflow. Die Forecast-API liefert ohnehin 3-Stunden-Schritte, daher reicht dieses Intervall."
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "locations",
+        "returnAll": true
+      },
+      "id": "forecast-get-locations",
+      "name": "Orte aus Supabase laden",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [420, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase Schietwetter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "forecast-loop-locations",
+      "name": "Loop über Orte",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.openweathermap.org/data/2.5/forecast?lat={{ $json.latitude }}&lon={{ $json.longitude }}&appid=0061d7de24514938ac615d4c6986086f&units=metric&lang=de",
+        "options": {}
+      },
+      "id": "forecast-http-request",
+      "name": "OpenWeatherMap Forecast API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, 300],
+      "notes": "Ruft die 5-Tage-Vorhersage in 3-Stunden-Schritten ab. Liefert 40 Einträge pro Ort."
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "weather_forecast",
+        "filterType": "string",
+        "filterString": "=location_id=eq.{{ $('Loop über Orte').item.json.id }}"
+      },
+      "id": "forecast-delete-old",
+      "name": "Alte Forecasts löschen",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1080, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase Schietwetter"
+        }
+      },
+      "notes": "Löscht alle bestehenden Forecast-Einträge für diesen Ort, bevor neue eingefügt werden. So bleiben die Daten immer aktuell."
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "list",
+        "options": {}
+      },
+      "id": "forecast-split-entries",
+      "name": "Forecast-Einträge aufteilen",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [1300, 300],
+      "notes": "Teilt die 40 Forecast-Einträge aus dem 'list'-Array in einzelne Items auf."
+    },
+    {
+      "parameters": {
+        "mode": "jmespath",
+        "jsonOutput": "={\n  \"location_id\": \"{{ $('Loop über Orte').item.json.id }}\",\n  \"forecast_time\": \"{{ $json.dt_txt }}\",\n  \"temperature\": {{ $json.main.temp }},\n  \"feels_like\": {{ $json.main.feels_like }},\n  \"temp_min\": {{ $json.main.temp_min }},\n  \"temp_max\": {{ $json.main.temp_max }},\n  \"humidity\": {{ $json.main.humidity }},\n  \"pressure\": {{ $json.main.pressure }},\n  \"wind_speed\": {{ $json.wind.speed }},\n  \"wind_deg\": {{ $json.wind.deg }},\n  \"weather_main\": \"{{ $json.weather[0].main }}\",\n  \"weather_description\": \"{{ $json.weather[0].description }}\",\n  \"weather_icon\": \"{{ $json.weather[0].icon }}\",\n  \"clouds\": {{ $json.clouds.all }},\n  \"pop\": {{ $json.pop }},\n  \"rain_3h\": {{ $json.rain ? $json.rain['3h'] : 'null' }}\n}"
+      },
+      "id": "forecast-transform",
+      "name": "Forecast-Daten transformieren",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1520, 300],
+      "notes": "Transformiert jeden Forecast-Eintrag in das weather_forecast Tabellen-Schema."
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "tableId": "weather_forecast",
+        "fieldsToSend": "autoMapInputData"
+      },
+      "id": "forecast-supabase-insert",
+      "name": "Forecast in Supabase speichern",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1740, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase Schietwetter"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Forecast Trigger (alle 3h)": {
+      "main": [
+        [
+          {
+            "node": "Orte aus Supabase laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orte aus Supabase laden": {
+      "main": [
+        [
+          {
+            "node": "Loop über Orte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop über Orte": {
+      "main": [
+        null,
+        [
+          {
+            "node": "OpenWeatherMap Forecast API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenWeatherMap Forecast API": {
+      "main": [
+        [
+          {
+            "node": "Alte Forecasts löschen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alte Forecasts löschen": {
+      "main": [
+        [
+          {
+            "node": "Forecast-Einträge aufteilen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forecast-Einträge aufteilen": {
+      "main": [
+        [
+          {
+            "node": "Forecast-Daten transformieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forecast-Daten transformieren": {
+      "main": [
+        [
+          {
+            "node": "Forecast in Supabase speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forecast in Supabase speichern": {
+      "main": [
+        [
+          {
+            "node": "Loop über Orte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "Wetter",
+      "id": "weather-tag"
+    },
+    {
+      "name": "Forecast",
+      "id": "forecast-tag"
+    }
+  ],
+  "pinData": {},
+  "_comment": "Dieser Workflow läuft PARALLEL zum bestehenden 'Schietwetter - Stündliche Wetterdaten' Workflow. Er aktualisiert die 5-Tage-Vorhersage alle 3 Stunden. Workflow-Ablauf: 1) Alle Orte aus Supabase laden, 2) Pro Ort: Forecast API abrufen, alte Forecasts löschen, 40 neue Einträge in weather_forecast speichern."
+}

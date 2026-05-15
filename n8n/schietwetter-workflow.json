@@ -1,0 +1,252 @@
+{
+  "name": "Schietwetter - Stündliche Wetterdaten",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Stündlicher Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "locations",
+        "returnAll": true
+      },
+      "id": "supabase-get-locations",
+      "name": "Orte aus Supabase laden",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [420, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase Schietwetter"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "loop-locations",
+      "name": "Loop über Orte",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.openweathermap.org/data/2.5/weather?lat={{ $json.latitude }}&lon={{ $json.longitude }}&appid=0061d7de24514938ac615d4c6986086f&units=metric&lang=de",
+        "options": {}
+      },
+      "id": "http-openweathermap",
+      "name": "OpenWeatherMap API Abfrage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, 300]
+    },
+    {
+      "parameters": {
+<<<<<<< HEAD
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-location-id",
+              "name": "location_id",
+              "value": "={{ $('Loop über Orte').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "field-temperature",
+              "name": "temperature",
+              "value": "={{ $json.main.temp }}",
+              "type": "number"
+            },
+            {
+              "id": "field-feels-like",
+              "name": "feels_like",
+              "value": "={{ $json.main.feels_like }}",
+              "type": "number"
+            },
+            {
+              "id": "field-humidity",
+              "name": "humidity",
+              "value": "={{ $json.main.humidity }}",
+              "type": "number"
+            },
+            {
+              "id": "field-pressure",
+              "name": "pressure",
+              "value": "={{ $json.main.pressure }}",
+              "type": "number"
+            },
+            {
+              "id": "field-wind-speed",
+              "name": "wind_speed",
+              "value": "={{ $json.wind.speed }}",
+              "type": "number"
+            },
+            {
+              "id": "field-wind-deg",
+              "name": "wind_deg",
+              "value": "={{ $json.wind.deg }}",
+              "type": "number"
+            },
+            {
+              "id": "field-weather-main",
+              "name": "weather_main",
+              "value": "={{ $json.weather[0].main }}",
+              "type": "string"
+            },
+            {
+              "id": "field-weather-description",
+              "name": "weather_description",
+              "value": "={{ $json.weather[0].description }}",
+              "type": "string"
+            },
+            {
+              "id": "field-weather-icon",
+              "name": "weather_icon",
+              "value": "={{ $json.weather[0].icon }}",
+              "type": "string"
+            },
+            {
+              "id": "field-recorded-at",
+              "name": "recorded_at",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+=======
+        "mode": "jmespath",
+        "jsonOutput": "={\n  \"location_id\": \"{{ $('Loop über Orte').item.json.id }}\",\n  \"temperature\": {{ $json.main.temp }},\n  \"feels_like\": {{ $json.main.feels_like }},\n  \"humidity\": {{ $json.main.humidity }},\n  \"pressure\": {{ $json.main.pressure }},\n  \"wind_speed\": {{ $json.wind.speed }},\n  \"wind_deg\": {{ $json.wind.deg }},\n  \"weather_main\": \"{{ $json.weather[0].main }}\",\n  \"weather_description\": \"{{ $json.weather[0].description }}\",\n  \"weather_icon\": \"{{ $json.weather[0].icon }}\",\n  \"recorded_at\": \"{{ new Date().toISOString() }}\"\n}"
+>>>>>>> a0930f20b1d126277fc3bb8e086e9d6fd2ac94bb
+      },
+      "id": "transform-data",
+      "name": "Daten transformieren",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+<<<<<<< HEAD
+      "position": [1080, 300],
+      "notes": "KORRIGIERT: Verwendet 'Manual Mapping' statt JMESPath."
+=======
+      "position": [1080, 300]
+>>>>>>> a0930f20b1d126277fc3bb8e086e9d6fd2ac94bb
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "tableId": "weather_data",
+        "fieldsToSend": "autoMapInputData"
+      },
+      "id": "supabase-insert-weather",
+      "name": "Wetterdaten in Supabase speichern",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1300, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase Schietwetter"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Stündlicher Trigger": {
+      "main": [
+        [
+          {
+            "node": "Orte aus Supabase laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orte aus Supabase laden": {
+      "main": [
+        [
+          {
+            "node": "Loop über Orte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop über Orte": {
+      "main": [
+        null,
+        [
+          {
+            "node": "OpenWeatherMap API Abfrage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenWeatherMap API Abfrage": {
+      "main": [
+        [
+          {
+            "node": "Daten transformieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daten transformieren": {
+      "main": [
+        [
+          {
+            "node": "Wetterdaten in Supabase speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wetterdaten in Supabase speichern": {
+      "main": [
+        [
+          {
+            "node": "Loop über Orte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "Wetter",
+      "id": "weather-tag"
+    }
+  ],
+  "pinData": {}
+}
